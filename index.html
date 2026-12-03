@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Jeu Resto — Jouez & gagnez</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --accent:#e8542f; --accent-dark:#c43f1d; --bg:#fff7f1; --card:#ffffff; --text:#2b2320; --muted:#7a6a63;
+    --ok:#2e9e5b; --radius:20px; --shadow:0 10px 30px rgba(60,30,20,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'Nunito',system-ui,sans-serif}
+  body{display:flex;justify-content:center}
+  #app{width:100%;max-width:460px;min-height:100vh;padding:20px 18px 40px;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .logo{width:52px;height:52px;border-radius:16px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+  header h1{font-size:20px;margin:0;line-height:1.1}
+  header small{color:var(--muted);font-weight:700}
+  .screen{display:none;flex-direction:column;gap:14px;animation:fade .35s ease}
+  .screen.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .hero{text-align:center;padding:26px 18px;position:relative;overflow:hidden}
+  .hero .big{font-size:56px;line-height:1;margin-bottom:8px;position:relative}
+  .hero h2{font-size:28px;margin:0 0 8px;font-weight:900;position:relative}
+  .hero p{margin:0;color:var(--muted);font-weight:700;line-height:1.5;position:relative}
+  .hero.festive{background:linear-gradient(180deg,#fff 0%,#fff3ee 100%);box-shadow:0 10px 30px rgba(198,40,40,.14),inset 0 0 0 3px #fbe3dd}
+  .hero.festive h2{color:var(--accent);font-size:32px}
+  .badge{display:inline-block;position:relative;background:var(--accent);color:#fff;font-size:12px;font-weight:900;letter-spacing:.5px;padding:6px 14px;border-radius:999px;margin-bottom:14px;text-transform:uppercase}
+  .gift-label{position:relative;margin-top:16px;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .hero .prizes{margin-top:8px;position:relative}
+  .hero .chip{padding:10px 16px;font-size:15px;border:2px solid #fbe3dd}
+  /* 飘雪 */
+  .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .snow span{position:absolute;top:-20px;color:#cfd8e3;font-size:14px;animation:fall linear infinite;opacity:.9}
+  @keyframes fall{to{transform:translateY(420px) rotate(360deg)}}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;text-decoration:none;border-radius:16px;padding:16px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 6px 0 var(--accent-dark);transition:transform .08s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-dark)}
+  .btn.ghost{background:#fff;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+  .btn.ghost:active{box-shadow:inset 0 0 0 2px var(--accent)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
+  .prizes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  .chip{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .action{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:#fff;box-shadow:var(--shadow);cursor:pointer;border:2px solid transparent}
+  .action.done{border-color:var(--ok);background:#f1fbf5}
+  .action .ic{font-size:28px;width:40px;text-align:center;flex:none}
+  .action .t{flex:1}
+  .action .t b{display:block;font-size:16px}
+  .action .t span{font-size:13px;color:var(--muted);font-weight:700}
+  .action .st{font-size:22px;flex:none}
+  .progress{height:10px;background:#f0e4dc;border-radius:999px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+  .note{font-size:12px;color:var(--muted);font-weight:700;text-align:center;line-height:1.4}
+  .note div{margin-top:6px}
+  .note div:first-child{margin-top:0}
+  /* 弹窗 */
+  .modal{position:fixed;inset:0;background:rgba(40,20,10,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:0}
+  .modal.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:460px;border-radius:24px 24px 0 0;padding:22px 20px 30px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+  .sheet h3{margin:0;font-size:20px}
+  label{font-size:13px;font-weight:800;color:var(--muted);display:block;margin-bottom:4px}
+  input[type=text],input[type=email],input[type=tel],input[type=date],select{width:100%;padding:13px 14px;border-radius:14px;border:2px solid #eee0d6;font:inherit;font-size:16px;background:#fff}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);font-weight:700;line-height:1.4}
+  .check input{margin-top:2px}
+  /* 游戏 */
+  .gamewrap{position:relative;display:flex;justify-content:center}
+  canvas.scratch{border-radius:18px;touch-action:none;box-shadow:var(--shadow);background:transparent}
+  .under{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:linear-gradient(135deg,#fff3e0,#ffe0d0);text-align:center;padding:12px}
+  .under .e{font-size:56px}
+  .under b{font-size:20px}
+  .wheelwrap{position:relative;width:300px;height:300px;margin:0 auto}
+  .wheelwrap canvas{width:300px;height:300px;transition:transform 4.2s cubic-bezier(.17,.67,.12,1)}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--text);filter:drop-shadow(0 3px 2px rgba(0,0,0,.25));z-index:2}
+  .boxes{display:flex;gap:10px;justify-content:center}
+  .box{flex:1;aspect-ratio:1;background:#fff;border-radius:18px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;font-size:52px;cursor:pointer;transition:transform .2s}
+  .box:active{transform:scale(.95)}
+  .box.open{background:#fff3e0;font-size:40px}
+  /* 结果 */
+  .result{text-align:center;padding:26px 18px}
+  .result .e{font-size:64px}
+  .result h2{margin:6px 0;font-size:24px}
+  .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;letter-spacing:3px;background:#2b2320;color:#fff;border-radius:14px;padding:14px;margin:12px 0 6px;font-weight:700}
+  .exp{color:var(--muted);font-weight:800;font-size:14px}
+  /* 凭页面领奖：走动的时钟 + 流动色条，截图无法模仿 */
+  .live{display:flex;align-items:center;justify-content:center;gap:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:30px;font-weight:700;letter-spacing:2px;margin-top:12px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--ok);animation:blink 1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+  .livebar{height:8px;border-radius:999px;margin:10px auto 4px;max-width:260px;background:linear-gradient(90deg,var(--accent),#ffd166,var(--ok),var(--accent));background-size:300% 100%;animation:flow 2s linear infinite}
+  @keyframes flow{from{background-position:0 0}to{background-position:300% 0}}
+  .used{margin-top:14px;padding:12px;border-radius:14px;background:#eee;color:#555;font-weight:900;font-size:16px}
+  .hold{position:relative;overflow:hidden;width:100%;margin-top:18px;border:2px dashed #cbbfb7;background:#fff;border-radius:16px;padding:14px;font:inherit;font-weight:900;font-size:13px;color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+  .hold .fill{position:absolute;inset:0;width:0;background:#d8f3e2;transition:width .1s linear}
+  .hold .lbl{position:relative}
+  .hold.holding .fill{width:100%;transition:width 2s linear}
+  .hl{color:var(--accent);font-weight:900}
+  .result p .hl{font-size:22px}
+  .result p small{font-size:13px;color:var(--muted)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#2b2320;color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+  .toast.show{opacity:1}
+  /* 后台 */
+  .tabs{display:flex;gap:6px}
+  .tabs button{flex:1;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:900;background:#fff;color:var(--muted);cursor:pointer}
+  .tabs button.on{background:var(--accent);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:8px 6px;border-bottom:1px solid #f0e4dc;text-align:left;vertical-align:top}
+  pre{background:#2b2320;color:#f8f0ea;padding:12px;border-radius:12px;font-size:11px;overflow:auto;max-height:260px;white-space:pre-wrap;word-break:break-all}
+  .qr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;background:#fff;border-radius:16px;box-shadow:var(--shadow)}
+  .qr img,.qr canvas{border-radius:8px}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900}
+  .pill.ok{background:#e4f7eb;color:#1f7a44}.pill.ko{background:#fde4e1;color:#b3261e}.pill.used{background:#eee;color:#666}
+  .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .kpi div{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:var(--shadow)}
+  .kpi b{display:block;font-size:24px}
+  .kpi span{font-size:11px;color:var(--muted);font-weight:800}
+  footer{margin-top:auto;padding-top:24px;text-align:center;font-size:11px;color:var(--muted);font-weight:700}
+  footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo" id="hLogo">🍜</div>
+    <div><h1 id="hName">Restaurant</h1><small id="hSub">Jouez & gagnez</small></div>
+  </header>
+
+  <!-- ===== 1. 欢迎页 ===== -->
+  <section class="screen" id="s-welcome">
+    <div class="card hero" id="wCard">
+      <div class="snow" id="wSnow"></div>
+      <div class="badge" id="wBadge" style="display:none"></div>
+      <div class="big" id="wEmoji">🎁</div>
+      <h2 id="wTitle">Jouez & gagnez !</h2>
+      <p id="wText">Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau pour votre prochaine visite.</p>
+      <div class="gift-label">À gagner</div>
+      <div class="prizes" id="wPrizes"></div>
+    </div>
+    <button class="btn" id="bStart">C'est parti 🎉</button>
+    <button class="btn ghost" id="bReplay" style="display:none">Rejouer 🎲</button>
+    <p class="note" id="wCooldown"></p>
+  </section>
+
+  <!-- ===== 2. 动作页 ===== -->
+  <section class="screen" id="s-actions">
+    <div class="card" style="padding:14px 18px">
+      <b id="aTitle">Choisissez 1 action pour débloquer le jeu</b>
+      <div class="progress" style="margin-top:10px"><i id="aBar"></i></div>
+    </div>
+    <div id="aList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="btn" id="bPlay" disabled>Jouer 🎲</button>
+    <p class="note">Participation gratuite et sans obligation d'achat. Un avis reste toujours libre et sincère : il n'est jamais vérifié ni exigé pour jouer.</p>
+  </section>
+
+  <!-- ===== 3. 游戏页 ===== -->
+  <section class="screen" id="s-game">
+    <div class="card hero" style="padding:16px">
+      <h2 id="gTitle" style="font-size:22px">Grattez pour découvrir votre lot</h2>
+      <p id="gHint">Frottez la carte avec le doigt</p>
+    </div>
+    <div id="gArea"></div>
+  </section>
+
+  <!-- ===== 4. 结果页 ===== -->
+  <section class="screen" id="s-result">
+    <div class="card result">
+      <div class="e" id="rEmoji">🎉</div>
+      <h2 id="rTitle">Bravo !</h2>
+      <p id="rText" style="margin:0;font-weight:700"></p>
+      <div id="rCodeWrap">
+        <div class="code" id="rCode">XXXX-XXXX</div>
+      </div>
+      <div id="rLiveWrap" style="display:none">
+        <div class="live"><span class="dot"></span><span id="rClock">--:--:--</span></div>
+        <div class="livebar"><i></i></div>
+      </div>
+      <div class="exp" id="rExp"></div>
+      <div id="rUsed" class="used" style="display:none"></div>
+    </div>
+    <button class="btn" id="bCopy">Copier le code 📋</button>
+    <button class="btn ghost" id="bShare">Inviter un ami 💌</button>
+    <p class="note" id="rNote"></p>
+    <button class="hold" id="bStaff" style="display:none"><span class="fill"></span><span class="lbl">Personnel : maintenir pour valider ✅</span></button>
+  </section>
+
+  <!-- ===== 收银台核销页 (#caisse) ===== -->
+  <section class="screen" id="s-caisse">
+    <div class="card">
+      <h3 style="margin:0 0 10px">🧾 Caisse — vérifier un code</h3>
+      <label>Code client</label>
+      <input type="text" id="cInput" placeholder="ABCD-EFGH" autocapitalize="characters" autocomplete="off" style="font-family:ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase">
+      <button class="btn" id="bCheck" style="margin-top:10px">Vérifier</button>
+      <div id="cResult" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <b>Codes utilisés sur cet appareil</b>
+      <div id="cUsed" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+    </div>
+  </section>
+
+  <!-- ===== 管理页 (#admin) ===== -->
+  <section class="screen" id="s-admin">
+    <div class="tabs">
+      <button class="on" data-tab="qr">QR codes</button>
+      <button data-tab="stats">Stats</button>
+      <button data-tab="setup">Installation</button>
+    </div>
+    <div id="tab-qr" class="tabpane"></div>
+    <div id="tab-stats" class="tabpane" style="display:none"></div>
+    <div id="tab-setup" class="tabpane" style="display:none"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<!-- 留资弹窗 -->
+<div class="modal" id="mSignup">
+  <form class="sheet" id="fSignup">
+    <h3>Rejoindre le club 💌</h3>
+    <p class="note" style="text-align:left;margin:0">Recevez nos offres et nouveautés.</p>
+    <div><label>Prénom</label><input type="text" id="fName" required></div>
+    <div><label>E-mail</label><input type="email" id="fEmail" required></div>
+    <div class="row">
+      <div><label>Téléphone (optionnel)</label><input type="tel" id="fPhone"></div>
+      <div id="fBdayWrap"><label>Anniversaire (optionnel)</label><input type="date" id="fBday"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="fConsent" required><span>J'accepte de recevoir les offres du restaurant par e-mail/SMS. Désinscription possible à tout moment. Données conservées par le restaurant uniquement.</span></label>
+    <button class="btn" type="submit">Valider ✅</button>
+    <button class="btn ghost" type="button" id="fCancel">Annuler</button>
+  </form>
+</div>
+
+<!-- 外链确认弹窗 -->
+<div class="modal" id="mLink">
+  <div class="sheet">
+    <h3 id="lTitle">Action</h3>
+    <p class="note" style="text-align:left;margin:0" id="lText"></p>
+    <a class="btn" id="lGo" href="#" target="_blank" rel="noopener">Ouvrir ↗</a>
+    <button class="btn ghost" id="lDone">C'est fait ✔</button>
+    <button class="btn ghost" id="lCancel" style="box-shadow:none;color:var(--muted)">Annuler</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   配置区 —— 只需要改这里。每家餐厅一个配置，用 URL 的 #slug 区分：
+     https://ton-site.fr/#saveurs      → 顾客页（扫码进入）
+     https://ton-site.fr/#caisse       → 收银台核销页
+     https://ton-site.fr/#admin        → 管理页（二维码 / 统计 / 安装说明）
+   ===================================================================== */
+const CONFIG = {
+  // 发给 Google Sheet 的 Apps Script Web App 地址（可选，留空则只存在本机）。
+  // 部署说明见 #admin → Installation。
+  sheetWebhook: "",
+
+  restaurants: {
+    saveurs: {
+      name: "Saveurs d'Asie",
+      sub: "Parly 2 · Jouez & gagnez",
+      emoji: "🍜",
+      accent: "#e8542f",
+      secret: "d2cff19e3d48c4f74fd30e3c",   // 用来生成/校验奖品码的密钥，每家店不同，别泄露
+      cooldownHours: 24,                   // 同一手机多久能再玩一次（按到店频率调）
+      actionsRequired: 1,                  // 需要完成几个动作才能玩
+      doneDelaySec: 30,                    // 点「Ouvrir」后要等多少秒才能点「C'est fait」（0 = 不等）
+      redeem: "page",                      // page = 凭活页面领奖（店员长按验证）| code = 发 8 位码，收银台 #caisse 核销
+      game: "scratch",                     // scratch(刮刮卡) | wheel(转盘) | boxes(盲盒) | random
+      links: {
+        google: "https://search.google.com/local/writereview?placeid=ChIJRUyGrax95kcRtseNZ15mRwI",   // Saveurs d'Asie, Le Chesnay-Rocquencourt
+        instagram: "",   // 以后开了账号再填链接，并在下面 actions 里加回对应那一行
+        tiktok: "",
+        facebook: ""
+      },
+      // 动作列表：type 决定行为，顺序即展示顺序。链接为空的社交动作会自动隐藏。
+      // 以后要加 Instagram：{ type: "instagram", icon: "📸", title: "Nous suivre sur Instagram", sub: "@votrecompte" }
+      actions: [
+        { type: "google",    icon: "⭐", title: "Donner votre avis Google", sub: "Votre avis sincère nous aide beaucoup" }
+        // 可选动作，需要时加回来：
+        // { type: "signup",   icon: "💌", title: "Rejoindre le club", sub: "Offres & nouveautés par e-mail" },
+        // { type: "referral", icon: "🤝", title: "Inviter un ami", sub: "Partagez le lien du jeu" }
+      ],
+      // 奖品池：weight 是相对概率；validityDays 有效期；win:false 为未中奖。
+      // 想做成「人人有奖」就删掉 X 那一行。
+      prizes: [
+        // validUntil：固定截止日（优先）；没有的话用 validityDays 从发码日起算
+        { id: "A", label: "Une boisson ou un mochi offert (au choix)",
+          labelHtml: "<b class='hl'>Une boisson</b> ou <b class='hl'>un mochi</b> offert <small>(au choix)</small>",
+          emoji: "🥤🍡", weight: 8, validUntil: "2026-12-31" },
+        // 中奖率 = 8 / (8 + 92) = 8%。想改概率只需改这两个数字
+        { id: "X", label: "Pas de chance cette fois… merci d'avoir joué !", emoji: "🍀", weight: 92, win: false }
+      ],
+      // 生日游戏：留空 [] 即关闭
+      birthdayPrizes: [],
+      // 季节主题：日期范围内自动换皮（格式 MM-DD）
+      seasons: [
+        { name: "Noël", from: "12-01", to: "12-31", emoji: "🎄", accent: "#c62828",
+          badge: "✨ Édition spéciale Noël",
+          title: "Joyeux Noël !",
+          text: "Merci de votre visite et de votre confiance tout au long de l'année. Pour fêter Noël, nous vous avons préparé un petit jeu exclusif : participez et tentez de gagner un cadeau pour votre prochaine visite.",
+          cta: "Je tente ma chance 🎁",
+          snow: true },
+        { name: "Nouvel An chinois", from: "02-10", to: "02-24", emoji: "🧧", accent: "#d32f2f", title: "Jeu du Nouvel An 🧧" },
+        { name: "Saint-Valentin", from: "02-07", to: "02-14", emoji: "💝", accent: "#d81b60", title: "Jeu de la Saint-Valentin 💝" },
+        { name: "Halloween",    from: "10-25", to: "10-31", emoji: "🎃", accent: "#ef6c00", title: "Jeu d'Halloween 🎃" }
+      ]
+    },
+
+    // 朋友的餐厅：复制上面一段，改 slug / name / secret / links 即可
+    demo: {
+      name: "Chez Ami",
+      sub: "Paris 13 · Jouez & gagnez",
+      emoji: "🥟",
+      accent: "#2e7d32",
+      secret: "b1981983c73a1568a0d441a3",
+      cooldownHours: 20,
+      actionsRequired: 1,
+      game: "wheel",
+      redeem: "code",
+      links: { google: "https://g.page/r/YYYYYYYY/review", instagram: "https://instagram.com/chezami", tiktok: "", facebook: "" },
+      actions: [
+        { type: "google",    icon: "⭐", title: "Donner votre avis Google", sub: "Votre avis sincère nous aide beaucoup" },
+        { type: "instagram", icon: "📸", title: "Nous suivre sur Instagram", sub: "@chezami" },
+        { type: "signup",    icon: "💌", title: "Rejoindre le club", sub: "Offres + jeu d'anniversaire" }
+      ],
+      prizes: [
+        { id: "A", label: "Un thé offert", emoji: "🍵", weight: 40, validityDays: 30 },
+        { id: "B", label: "-10 % sur l'addition", emoji: "🏷️", weight: 30, validityDays: 30 },
+        { id: "X", label: "Pas de chance… revenez vite !", emoji: "🍀", weight: 30, win: false }
+      ],
+      birthdayPrizes: [{ id: "B1", label: "Dessert d'anniversaire offert", emoji: "🎂", weight: 100, validityDays: 14 }],
+      seasons: []
+    }
+  }
+};
+/* ===================== 配置区结束，下面是程序 ===================== */
+
+const $ = s => document.querySelector(s);
+const EPOCH = Date.UTC(2026, 0, 1);               // 奖品码里的日期从 2026-01-01 起算
+const dayNum = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5);
+const B36 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";   // 去掉易混淆的 I L O U，共 32 个字符
+const enc = (n, len) => { let s = ""; for (let i = 0; i < len; i++) { s = B36[n % 32] + s; n = Math.floor(n / 32); } return s; };
+const dec = s => { let n = 0; for (const c of s) { const i = B36.indexOf(c); if (i < 0) return -1; n = n * 32 + i; } return n; };
+// 简单哈希（FNV-1a），足够防止顾客随手编一个码；想更安全可换成 HMAC
+function hash(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; }
+const slugs = Object.keys(CONFIG.restaurants);
+const fmtDate = d => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const plabel = p => p.labelHtml || p.label;                      // 展示用（可含 HTML）
+const expiryOf = (p, issued) => p.validUntil ? new Date(p.validUntil + "T23:59:59") : new Date(issued.getTime() + (p.validityDays || 30) * 864e5);
+const store = {
+  get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); }
+async function copy(text) { try { await navigator.clipboard.writeText(text); toast("Copié ✅"); } catch { toast("Sélectionnez et copiez le texte"); } }
+
+// 事件记录：存本机 + 发到 Google Sheet（如果配置了）
+function log(slug, event, data = {}) {
+  const rec = { ts: new Date().toISOString(), slug, event, ...data };
+  const arr = store.get("jr_log", []); arr.push(rec); store.set("jr_log", arr.slice(-2000));
+  if (CONFIG.sheetWebhook) {
+    try { fetch(CONFIG.sheetWebhook, { method: "POST", mode: "no-cors", body: JSON.stringify(rec) }).catch(() => {}); } catch {}
+  }
+}
+
+/* ---------- 奖品码：生成 / 解析 ---------- */
+// 格式 8 位：[店序号1][奖品序号1][天数2][随机2][校验2] → 显示为 XXXX-XXXX
+function makeCode(slug, prizeIdx) {
+  const r = CONFIG.restaurants[slug];
+  const payload = enc(slugs.indexOf(slug), 1) + enc(prizeIdx, 1) + enc(dayNum(), 2) + enc(Math.floor(Math.random() * 1024), 2);
+  const chk = enc(hash(payload + r.secret) % 1024, 2);
+  const code = payload + chk;
+  return code.slice(0, 4) + "-" + code.slice(4);
+}
+function parseCode(input) {
+  const c = (input || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (c.length !== 8) return { ok: false, why: "Format invalide (8 caractères attendus)" };
+  const payload = c.slice(0, 6), chk = c.slice(6);
+  const si = dec(c[0]); const slug = slugs[si];
+  if (!slug) return { ok: false, why: "Restaurant inconnu" };
+  const r = CONFIG.restaurants[slug];
+  if (enc(hash(payload + r.secret) % 1024, 2) !== chk) return { ok: false, why: "Code invalide (falsifié ou mal saisi)" };
+  const pool = [...r.prizes, ...(r.birthdayPrizes || [])];
+  const prize = pool[dec(c[1])];
+  if (!prize) return { ok: false, why: "Lot inconnu" };
+  const issued = new Date(EPOCH + dec(c.slice(2, 4)) * 864e5);
+  const expires = expiryOf(prize, issued);
+  return { ok: true, code: c.slice(0, 4) + "-" + c.slice(4), slug, r, prize, issued, expires, expired: new Date() > expires };
+}
+
+/* ---------- 路由 ---------- */
+let slug = null, R = null, season = null, state = {};
+function route() {
+  const h = (location.hash || "").replace("#", "");
+  const q = new URLSearchParams(location.search).get("r");
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  if (h === "caisse") return showCaisse();
+  if (h === "admin") return showAdmin();
+  slug = CONFIG.restaurants[h] ? h : (CONFIG.restaurants[q] ? q : slugs[0]);
+  R = CONFIG.restaurants[slug];
+  applyTheme();
+  showWelcome();
+}
+window.addEventListener("hashchange", route);
+
+function applyTheme() {
+  season = null;
+  const now = new Date(), md = String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  for (const s of (R.seasons || [])) if (md >= s.from && md <= s.to) season = s;
+  const accent = (season && season.accent) || R.accent || "#e8542f";
+  document.documentElement.style.setProperty("--accent", accent);
+  document.documentElement.style.setProperty("--accent-dark", shade(accent, -22));
+  $("#hLogo").textContent = R.emoji; $("#hName").textContent = R.name; $("#hSub").textContent = R.sub || "";
+  $("#foot").innerHTML = `${R.name} · <a href="#${slug}">jeu</a> · <a href="#caisse">caisse</a> · <a href="#admin">admin</a>`;
+}
+function shade(hex, pct) { const n = parseInt(hex.slice(1), 16); let r = (n >> 16) + pct, g = ((n >> 8) & 255) + pct, b = (n & 255) + pct; const c = v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0"); return "#" + c(r) + c(g) + c(b); }
+
+const pendingWins = () => store.get("jr_wins_" + slug, []).filter(w => !w.used && new Date(w.exp) > new Date());
+
+/* ---------- 生日判断 ---------- */
+function isBirthdayWeek() {
+  if (!(R.birthdayPrizes || []).length) return false;
+  const m = store.get("jr_member_" + slug); if (!m || !m.bday) return false;
+  const [y, mo, d] = m.bday.split("-").map(Number); if (!mo) return false;
+  const now = new Date(), b = new Date(now.getFullYear(), mo - 1, d);
+  return Math.abs(now - b) <= 3 * 864e5;
+}
+
+/* ---------- 1. 欢迎页 ---------- */
+function showWelcome() {
+  state = { done: new Set() };
+  const bday = isBirthdayWeek();
+  const S = season || {};
+  $("#wEmoji").textContent = bday ? "🎂" : (S.emoji || "🎁");
+  $("#wTitle").textContent = bday ? "Joyeux anniversaire !" : (S.title || "Jouez & gagnez !");
+  $("#wText").textContent = bday ? "Un jeu spécial rien que pour vous aujourd'hui."
+    : (S.text || "Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau pour votre prochaine visite.");
+  $("#wBadge").style.display = S.badge ? "" : "none"; $("#wBadge").textContent = S.badge || "";
+  $("#wCard").classList.toggle("festive", !!season);
+  // 飘雪：随机 14 片，位置/速度/大小各不同
+  $("#wSnow").innerHTML = S.snow ? Array.from({ length: 14 }, (_, i) => {
+    const l = Math.random() * 100, d = 6 + Math.random() * 6, dl = -Math.random() * 10, s = 10 + Math.random() * 10;
+    return `<span style="left:${l}%;animation-duration:${d}s;animation-delay:${dl}s;font-size:${s}px">${i % 3 ? "❄" : "✦"}</span>`;
+  }).join("") : "";
+  const pool = bday ? R.birthdayPrizes : R.prizes;
+  $("#wPrizes").innerHTML = pool.filter(p => p.win !== false).map(p => `<span class="chip">${p.emoji} ${plabel(p)}</span>`).join("");
+  const b = $("#bStart"), b2 = $("#bReplay");
+  const last = store.get("jr_last_" + slug, 0), wait = last + R.cooldownHours * 3600e3 - Date.now();
+  // 页面领奖模式：还有没领的奖 → 只能看奖品，领了才能再玩
+  const pending = R.redeem === "page" ? pendingWins() : [];
+  if (pending.length) {
+    b.disabled = false; b.textContent = "Voir mon lot 🎁"; b.onclick = () => showResult(true);
+    b2.style.display = "none";
+    $("#wCooldown").textContent = "Vous avez un lot à récupérer ! Vous pourrez rejouer après l'avoir utilisé.";
+    $("#s-welcome").classList.add("active"); return;
+  }
+  b2.style.display = "none";
+  b.textContent = S.cta || "C'est parti 🎉"; b.onclick = startGame;
+  // 冷却期
+  if (wait > 0) {
+    b.disabled = true; $("#wCooldown").textContent = `Vous avez déjà joué. Revenez dans ${Math.ceil(wait / 3600e3)} h 😊`;
+  } else { b.disabled = false; $("#wCooldown").textContent = ""; }
+  $("#s-welcome").classList.add("active");
+  log(slug, "open", { bday });
+}
+function startGame() { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showActions(); }
+// 测试用：连点 logo 5 下清掉本机冷却期，可以马上再玩
+let logoTaps = 0, logoTimer = null;
+$("#hLogo").onclick = () => {
+  if (!slug) return;
+  logoTaps++; clearTimeout(logoTimer); logoTimer = setTimeout(() => logoTaps = 0, 1500);
+  if (logoTaps >= 5) { logoTaps = 0; localStorage.removeItem("jr_last_" + slug); localStorage.removeItem("jr_wins_" + slug); toast("Réinitialisé 🔄"); if ($("#s-welcome").classList.contains("active")) showWelcome(); }
+};
+
+/* ---------- 2. 动作页 ---------- */
+function showActions() {
+  const list = $("#aList"); list.innerHTML = "";
+  const acts = R.actions.filter(a => a.type === "signup" || a.type === "referral" || (R.links[a.type] || "").length > 8);
+  $("#aTitle").textContent = acts.length === 1 ? "Une étape pour débloquer le jeu" : `Choisissez ${R.actionsRequired} action${R.actionsRequired > 1 ? "s" : ""} pour débloquer le jeu`;
+  acts.forEach((a, i) => {
+    const el = document.createElement("div"); el.className = "action"; el.dataset.i = i;
+    el.innerHTML = `<div class="ic">${a.icon}</div><div class="t"><b>${a.title}</b><span>${a.sub || ""}</span></div><div class="st">›</div>`;
+    el.onclick = () => doAction(a, el);
+    list.appendChild(el);
+  });
+  updateProgress();
+  $("#s-actions").classList.add("active");
+}
+function updateProgress() {
+  const n = state.done.size, need = R.actionsRequired;
+  $("#aBar").style.width = Math.min(100, n / need * 100) + "%";
+  $("#bPlay").disabled = n < need;
+}
+function markDone(a, el) {
+  state.done.add(a.type); el.classList.add("done"); el.querySelector(".st").textContent = "✅";
+  log(slug, "action", { type: a.type }); updateProgress();
+}
+function doAction(a, el) {
+  if (state.done.has(a.type)) return;
+  if (a.type === "signup") return openSignup(a, el);
+  if (a.type === "referral") {
+    const url = location.href.split("#")[0] + "#" + slug;
+    copy(`${R.name} offre un jeu avec des cadeaux 🎁 ${url}`);
+    return markDone(a, el);
+  }
+  // 外链类动作：Google 评价 / Instagram / TikTok / Facebook
+  const m = $("#mLink"); $("#lTitle").textContent = a.title; $("#lGo").href = R.links[a.type];
+  $("#lText").textContent = a.type === "google"
+    ? "Votre avis est libre : positif ou négatif, il compte autant. Ouvrez Google, écrivez ce que vous pensez vraiment, puis revenez ici — le bouton « C'est fait » s'activera après quelques instants."
+    : "Ouvrez le lien, abonnez-vous, puis revenez ici.";
+  // 「C'est fait」要先点过「Ouvrir」，再等 doneDelaySec 秒才能按
+  const done = $("#lDone"), go = $("#lGo"), delay = R.doneDelaySec || 0;
+  let timer = null;
+  done.disabled = true; done.textContent = "C'est fait ✔";
+  go.onclick = () => {
+    if (timer) return;                       // 已经在倒计时了
+    // 按真实时间算而不是数秒：顾客去 Google app 写评价时页面在后台、计时器会暂停，
+    // 回来时按实际过去的时间判断，写了两分钟评价的人回来就能直接点
+    const started = Date.now();
+    const tick = () => {
+      const left = Math.ceil(delay - (Date.now() - started) / 1000);
+      if (left <= 0) { done.disabled = false; done.textContent = "C'est fait ✔"; timer = null; return; }
+      done.textContent = `C'est fait ✔ (${left}s)`; timer = setTimeout(tick, 1000);
+    };
+    tick();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) { clearTimeout(timer); tick(); } });
+  };
+  done.onclick = () => { if (done.disabled) return; m.classList.remove("open"); markDone(a, el); };
+  $("#lCancel").onclick = () => { clearTimeout(timer); timer = null; m.classList.remove("open"); };
+  m.classList.add("open");
+}
+function openSignup(a, el) {
+  const m = $("#mSignup"); m.classList.add("open");
+  $("#fBdayWrap").style.display = (R.birthdayPrizes || []).length ? "" : "none";   // 没开生日游戏就不问生日
+  $("#fCancel").onclick = () => m.classList.remove("open");
+  $("#fSignup").onsubmit = e => {
+    e.preventDefault();
+    const member = { name: $("#fName").value.trim(), email: $("#fEmail").value.trim(), phone: $("#fPhone").value.trim(), bday: $("#fBday").value, consent: true, since: new Date().toISOString() };
+    store.set("jr_member_" + slug, member);
+    log(slug, "signup", member);
+    m.classList.remove("open"); toast("Bienvenue au club 💌"); markDone(a, el);
+  };
+}
+$("#bPlay").onclick = () => { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showGame(); };
+
+/* ---------- 3. 游戏页 ---------- */
+function draw(pool) {
+  const total = pool.reduce((s, p) => s + p.weight, 0); let x = Math.random() * total;
+  for (const p of pool) { x -= p.weight; if (x <= 0) return p; }
+  return pool[pool.length - 1];
+}
+function showGame() {
+  const bday = isBirthdayWeek();
+  const pool = bday ? R.birthdayPrizes : R.prizes;
+  const prize = draw(pool);
+  const allPool = [...R.prizes, ...(R.birthdayPrizes || [])];
+  state.prize = prize; state.prizeIdx = allPool.indexOf(prize); state.bday = bday;
+  let game = R.game || "scratch";
+  if (game === "random") game = ["scratch", "wheel", "boxes"][Math.floor(Math.random() * 3)];
+  const area = $("#gArea"); area.innerHTML = "";
+  if (game === "scratch") { $("#gTitle").textContent = "Grattez pour découvrir votre lot"; $("#gHint").textContent = "Frottez la carte avec le doigt"; buildScratch(area, prize); }
+  else if (game === "wheel") { $("#gTitle").textContent = "Tournez la roue !"; $("#gHint").textContent = "Appuyez sur le bouton pour lancer"; buildWheel(area, pool, prize); }
+  else { $("#gTitle").textContent = "Choisissez une boîte"; $("#gHint").textContent = "Une seule contient votre lot du jour"; buildBoxes(area, prize); }
+  $("#s-game").classList.add("active");
+  log(slug, "play", { game, bday });
+}
+// 刮刮卡
+function buildScratch(area, prize) {
+  const W = Math.min(380, window.innerWidth - 36), H = 220;
+  area.innerHTML = `<div class="gamewrap" style="height:${H}px"><div class="under" style="width:${W}px;margin:0 auto"><div class="e">${prize.emoji}</div><b>${plabel(prize)}</b></div><canvas class="scratch" width="${W * 2}" height="${H * 2}" style="width:${W}px;height:${H}px;position:relative"></canvas></div>`;
+  const c = area.querySelector("canvas"), ctx = c.getContext("2d"); ctx.scale(2, 2);
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#c9c9c9"); g.addColorStop(.5, "#ececec"); g.addColorStop(1, "#b5b5b5");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#777"; ctx.font = "900 22px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText("GRATTEZ ICI ✨", W / 2, H / 2 + 8);
+  ctx.globalCompositeOperation = "destination-out"; ctx.lineWidth = 36; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  let down = false, last = null, moves = 0, revealed = false;
+  const pos = e => { const r = c.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+  const start = e => { down = true; last = pos(e); e.preventDefault(); };
+  const move = e => {
+    if (!down) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; e.preventDefault();
+    if (++moves % 8 === 0 && !revealed) {
+      const d = ctx.getImageData(0, 0, c.width, c.height).data; let clear = 0;
+      for (let i = 3; i < d.length; i += 4 * 16) if (d[i] === 0) clear++;
+      if (clear / (d.length / 64) > 0.5) { revealed = true; c.style.transition = "opacity .5s"; c.style.opacity = 0; setTimeout(() => showResult(), 900); }
+    }
+  };
+  const end = () => { down = false; };
+  c.addEventListener("pointerdown", start); c.addEventListener("pointermove", move); window.addEventListener("pointerup", end);
+}
+// 转盘
+function buildWheel(area, pool, prize) {
+  area.innerHTML = `<div class="wheelwrap"><div class="pointer"></div><canvas width="600" height="600"></canvas></div><button class="btn" id="bSpin" style="margin-top:16px">Lancer la roue 🎡</button>`;
+  const c = area.querySelector("canvas"), ctx = c.getContext("2d"), n = pool.length, seg = 2 * Math.PI / n, cx = 300, cy = 300, rad = 290;
+  const cols = ["#ffd166", "#ef476f", "#06d6a0", "#118ab2", "#f78c6b", "#9b5de5", "#fee440", "#00bbf9"];
+  pool.forEach((p, i) => {
+    const a0 = -Math.PI / 2 + i * seg;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rad, a0, a0 + seg); ctx.closePath(); ctx.fillStyle = cols[i % cols.length]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + seg / 2); ctx.textAlign = "right"; ctx.fillStyle = "#2b2320"; ctx.font = "900 40px Nunito, sans-serif"; ctx.fillText(p.emoji, rad - 30, 14);
+    ctx.font = "800 18px Nunito, sans-serif"; const label = p.label.length > 18 ? p.label.slice(0, 17) + "…" : p.label; ctx.fillText(label, rad - 90, 8); ctx.restore();
+  });
+  ctx.beginPath(); ctx.arc(cx, cy, 40, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.font = "40px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🎁", cx, cy + 14);
+  $("#bSpin").onclick = function () {
+    this.disabled = true;
+    const idx = pool.indexOf(prize);
+    // 让指针（顶部）落在目标扇区中心，加点随机偏移
+    const jitter = (Math.random() - .5) * seg * 0.7;
+    const target = 360 * 6 - (idx * seg + seg / 2 + jitter) * 180 / Math.PI;
+    c.style.transform = `rotate(${target}deg)`;
+    setTimeout(() => showResult(), 4500);
+  };
+}
+// 盲盒
+function buildBoxes(area, prize) {
+  area.innerHTML = `<div class="boxes">${[0, 1, 2].map(i => `<div class="box" data-i="${i}">🎁</div>`).join("")}</div>`;
+  let picked = false;
+  area.querySelectorAll(".box").forEach(b => b.onclick = () => {
+    if (picked) return; picked = true;
+    b.classList.add("open"); b.textContent = prize.emoji;
+    area.querySelectorAll(".box").forEach(o => { if (o !== b) { o.style.opacity = .35; } });
+    setTimeout(() => showResult(), 1000);
+  });
+}
+
+/* ---------- 4. 结果页 ---------- */
+let clockTimer = null;
+function showResult(revisit = false) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  const p = state.prize;
+  if (!revisit) store.set("jr_last_" + slug, Date.now());
+  // 先把所有可选区块归位
+  ["#rCodeWrap", "#rLiveWrap", "#rUsed", "#bCopy", "#bStaff"].forEach(s => $(s).style.display = "none");
+  $("#rExp").textContent = ""; clearInterval(clockTimer);
+  $("#rEmoji").textContent = p.emoji; $("#rText").innerHTML = plabel(p);
+
+  if (p.win === false) {
+    $("#rTitle").textContent = "Pas de chance cette fois";
+    $("#rNote").textContent = `Revenez nous voir, vous pourrez rejouer dans ${R.cooldownHours} h.`;
+    log(slug, "result", { prize: p.id, win: false });
+  } else if (R.redeem === "page") {
+    /* ---- 凭活页面领奖：奖品存成列表，可以攒多个，店员一次验证一个 ---- */
+    const wins = store.get("jr_wins_" + slug, []);
+    if (!revisit) { wins.push({ prizeId: p.id, won: new Date().toISOString(), exp: expiryOf(p, new Date()).toISOString(), used: null }); store.set("jr_wins_" + slug, wins); }
+    const open = wins.filter(w => !w.used && new Date(w.exp) > new Date());
+    const win = open[0] || wins[wins.length - 1];                     // 没有待领的就显示最后一个（已领状态）
+    const pz = R.prizes.find(x => x.id === win.prizeId) || p;
+    $("#rEmoji").textContent = pz.emoji; $("#rText").innerHTML = plabel(pz);
+    $("#rTitle").textContent = revisit ? (open.length ? "Votre lot vous attend 🎁" : "Lot récupéré") : "Bravo, vous avez gagné !";
+    $("#rExp").textContent = `Valable jusqu'au ${fmtDate(new Date(win.exp))}`;
+    if (win.used) {
+      $("#rUsed").style.display = ""; $("#rUsed").textContent = `✅ Lot récupéré le ${new Date(win.used).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}`;
+      $("#rNote").innerHTML = "<div>Merci et à bientôt !</div>";
+    } else {
+      $("#rLiveWrap").style.display = ""; $("#bStaff").style.display = "";
+      const tickClock = () => $("#rClock").textContent = new Date().toLocaleTimeString("fr-FR");
+      tickClock(); clockTimer = setInterval(tickClock, 1000);
+      $("#rNote").innerHTML = `<div>Présentez <b>cette page</b> en caisse lors de votre prochaine visite.</div>
+        <div>Les captures d'écran ne sont pas acceptées : l'heure doit défiler.</div>
+        <div>Un membre de l'équipe validera le lot sur votre téléphone.</div>`;
+      setupHold(() => {
+        win.used = new Date().toISOString(); store.set("jr_wins_" + slug, wins);
+        log(slug, "redeem", { prize: pz.id }); toast("Lot validé ✅"); showResult(true);
+      });
+    }
+    if (!revisit) log(slug, "result", { prize: p.id, win: true });
+  } else {
+    /* ---- 发码模式 ---- */
+    const code = makeCode(slug, state.prizeIdx);
+    const exp = expiryOf(p, new Date());
+    $("#rTitle").textContent = "Bravo, vous avez gagné !";
+    $("#rCodeWrap").style.display = ""; $("#bCopy").style.display = ""; $("#rCode").textContent = code;
+    $("#rExp").textContent = `Valable jusqu'au ${fmtDate(exp)}`;
+    $("#rNote").textContent = "Faites une capture d'écran et présentez ce code en caisse lors de votre prochaine visite.";
+    $("#bCopy").onclick = () => copy(code);
+    log(slug, "result", { prize: p.id, win: true, code });
+  }
+  $("#bShare").onclick = () => copy(`${R.name} offre un jeu avec des cadeaux 🎁 ${location.href.split("#")[0]}#${slug}`);
+  $("#s-result").classList.add("active");
+}
+// 店员长按 2 秒验证（防止顾客误触）
+function setupHold(onDone) {
+  const b = $("#bStaff"); let t = null;
+  const start = e => { e.preventDefault(); b.classList.add("holding"); t = setTimeout(() => { b.classList.remove("holding"); onDone(); }, 2000); };
+  const stop = () => { clearTimeout(t); t = null; b.classList.remove("holding"); };
+  b.onpointerdown = start; b.onpointerup = stop; b.onpointerleave = stop; b.onpointercancel = stop;
+}
+
+/* ---------- 收银台 ---------- */
+function showCaisse() {
+  R = CONFIG.restaurants[slugs[0]]; slug = slugs[0]; season = null; applyTheme();
+  $("#hName").textContent = "Caisse"; $("#hSub").textContent = "Vérification des codes"; $("#hLogo").textContent = "🧾";
+  $("#s-caisse").classList.add("active");
+  renderUsed();
+  $("#bCheck").onclick = check; $("#cInput").onkeydown = e => { if (e.key === "Enter") check(); };
+  function check() {
+    const res = parseCode($("#cInput").value); const out = $("#cResult");
+    if (!res.ok) { out.innerHTML = `<span class="pill ko">✖ ${res.why}</span>`; return; }
+    const used = store.get("jr_used", {}); const u = used[res.code];
+    let status = res.expired ? `<span class="pill ko">✖ Expiré le ${fmtDate(res.expires)}</span>` : u ? `<span class="pill used">Déjà utilisé le ${fmtDate(new Date(u))}</span>` : `<span class="pill ok">✔ Valide</span>`;
+    out.innerHTML = `<div style="font-size:15px;line-height:1.6">${status}<br><b style="font-size:20px">${res.prize.emoji} ${res.prize.label}</b><br><span style="color:var(--muted);font-weight:700">${res.r.name} · émis le ${fmtDate(res.issued)} · valable jusqu'au ${fmtDate(res.expires)}</span></div>
+      ${(!res.expired && !u) ? `<button class="btn" id="bUse" style="margin-top:12px">Marquer comme utilisé ✅</button>` : ""}`;
+    const bu = $("#bUse"); if (bu) bu.onclick = () => { used[res.code] = new Date().toISOString(); store.set("jr_used", used); log(res.slug, "redeem", { code: res.code, prize: res.prize.id }); toast("Code utilisé ✅"); $("#cInput").value = ""; check(); renderUsed(); };
+  }
+  function renderUsed() {
+    const used = store.get("jr_used", {}); const keys = Object.keys(used).slice(-10).reverse();
+    $("#cUsed").innerHTML = keys.length ? keys.map(k => `${k} — ${new Date(used[k]).toLocaleString("fr-FR")}`).join("<br>") : "Aucun pour le moment.";
+  }
+}
+
+/* ---------- 管理页 ---------- */
+function showAdmin() {
+  R = CONFIG.restaurants[slugs[0]]; slug = slugs[0]; season = null; applyTheme();
+  $("#hName").textContent = "Admin"; $("#hSub").textContent = "QR · stats · installation"; $("#hLogo").textContent = "⚙️";
+  $("#s-admin").classList.add("active");
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+    document.querySelectorAll(".tabpane").forEach(p => p.style.display = "none"); $("#tab-" + b.dataset.tab).style.display = "";
+  });
+  // QR
+  const base = location.href.split("#")[0];
+  const qr = $("#tab-qr"); qr.innerHTML = `<p class="note" style="text-align:left">Un QR code par restaurant. Imprimez-le sur la table, le ticket ou la porte. Lien de la caisse : <b>${base}#caisse</b></p>`;
+  slugs.forEach(s => {
+    const r = CONFIG.restaurants[s], url = base + "#" + s;
+    const box = document.createElement("div"); box.className = "qr"; box.innerHTML = `<b>${r.emoji} ${r.name}</b><div id="qr-${s}"></div><small style="word-break:break-all;color:var(--muted);font-weight:700">${url}</small><button class="btn ghost" style="padding:10px;font-size:14px">Copier le lien</button>`;
+    qr.appendChild(box); box.querySelector("button").onclick = () => copy(url);
+    try { new QRCode(box.querySelector("#qr-" + s), { text: url, width: 180, height: 180 }); } catch { box.querySelector("#qr-" + s).textContent = "(QR indisponible — copiez le lien)"; }
+  });
+  // Stats（仅本机数据；接了 Google Sheet 后以表格为准）
+  const logs = store.get("jr_log", []); const cnt = ev => logs.filter(l => l.event === ev).length;
+  const byType = {}; logs.filter(l => l.event === "action").forEach(l => byType[l.type] = (byType[l.type] || 0) + 1);
+  $("#tab-stats").innerHTML = `<p class="note" style="text-align:left">⚠️ Ces chiffres ne concernent que <b>cet appareil</b>. Pour des stats globales, branchez Google Sheets (onglet Installation).</p>
+    <div class="kpi"><div><b>${cnt("open")}</b><span>Scans</span></div><div><b>${cnt("play")}</b><span>Parties</span></div><div><b>${logs.filter(l => l.event === "result" && l.win).length}</b><span>Lots gagnés</span></div></div>
+    <div class="kpi" style="margin-top:8px"><div><b>${cnt("signup")}</b><span>Inscrits club</span></div><div><b>${byType.google || 0}</b><span>Clics avis Google</span></div><div><b>${cnt("redeem")}</b><span>Lots utilisés</span></div></div>
+    <div class="card" style="margin-top:10px"><b>Actions choisies</b><table>${Object.entries(byType).map(([k, v]) => `<tr><td>${k}</td><td><b>${v}</b></td></tr>`).join("") || "<tr><td>—</td></tr>"}</table></div>
+    <button class="btn ghost" id="bCsv" style="margin-top:10px">Copier le journal (CSV)</button>
+    <button class="btn ghost" id="bReset" style="margin-top:8px;color:#b3261e;box-shadow:inset 0 0 0 2px #b3261e">Effacer les données de cet appareil</button>`;
+  $("#bCsv").onclick = () => copy(["ts,slug,event,type,prize,win,code,name,email,phone,bday", ...logs.map(l => [l.ts, l.slug, l.event, l.type || "", l.prize || "", l.win ?? "", l.code || "", l.name || "", l.email || "", l.phone || "", l.bday || ""].join(","))].join("\n"));
+  $("#bReset").onclick = () => { if ($("#bReset").dataset.sure) { ["jr_log", "jr_wins", "jr_used", ...slugs.map(s => "jr_last_" + s), ...slugs.map(s => "jr_member_" + s)].forEach(k => localStorage.removeItem(k)); toast("Effacé"); showAdmin(); } else { $("#bReset").dataset.sure = 1; $("#bReset").textContent = "Vraiment ? Appuyez encore"; } };
+  // Setup
+  $("#tab-setup").innerHTML = `
+    <div class="card"><b>1. Déployer</b><p class="note" style="text-align:left">Ce fichier <code>index.html</code> est autonome. Déposez-le sur Vercel / Netlify / GitHub Pages (gratuit) ou sur n'importe quel hébergeur. Un seul fichier pour tous les restaurants.</p></div>
+    <div class="card"><b>2. Configurer</b><p class="note" style="text-align:left">Ouvrez <code>index.html</code>, bloc <code>CONFIG</code> en haut du script : nom, emoji, couleur, lien avis Google, réseaux, lots et probabilités, jeu (scratch / wheel / boxes / random), thèmes saisonniers. Changez le <code>secret</code> de chaque restaurant.</p></div>
+    <div class="card"><b>3. Lien avis Google</b><p class="note" style="text-align:left">Google Business Profile → « Demander des avis » → copier le lien court (g.page/r/…/review). Collez-le dans <code>links.google</code>.</p></div>
+    <div class="card"><b>4. Stats globales via Google Sheets (optionnel)</b><p class="note" style="text-align:left">Créez une Google Sheet → Extensions → Apps Script → collez le code ci-dessous → Déployer → Application Web (accès : « Tout le monde ») → copiez l'URL dans <code>CONFIG.sheetWebhook</code>. Chaque scan, action, partie, lot et inscription arrivera en ligne.</p>
+    <pre id="gas">function doPost(e){
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var d = JSON.parse(e.postData.contents);
+  if (sh.getLastRow() === 0) sh.appendRow(["ts","slug","event","type","prize","win","code","name","email","phone","bday","game"]);
+  sh.appendRow([d.ts,d.slug,d.event,d.type||"",d.prize||"",d.win===undefined?"":d.win,d.code||"",d.name||"",d.email||"",d.phone||"",d.bday||"",d.game||""]);
+  return ContentService.createTextOutput("ok");
+}</pre><button class="btn ghost" id="bGas" style="margin-top:8px">Copier le script</button></div>
+    <div class="card"><b>5. Règles à garder en tête</b><p class="note" style="text-align:left">• Le lot récompense la <b>participation</b>, jamais le contenu d'un avis : ne demandez pas d'avis positif, n'excluez personne, ne vérifiez pas l'avis.<br>• Mentionnez le jeu et ses lots sur place (affiche / chevalet) : « jeu gratuit sans obligation d'achat ».<br>• Les données du club (e-mail, anniversaire) restent au restaurant, avec désinscription possible : c'est le RGPD.</p></div>`;
+  $("#bGas").onclick = () => copy($("#gas").textContent);
+}
+
+route();
+</script>
+</body>
+</html>
