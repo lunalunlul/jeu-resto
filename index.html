@@ -469,13 +469,7 @@ function showWelcome() {
   log(slug, "open", { bday });
 }
 function startGame() { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showActions(); }
-// 测试用：连点 logo 5 下清掉本机冷却期，可以马上再玩
-let logoTaps = 0, logoTimer = null;
-$("#hLogo").onclick = () => {
-  if (!slug) return;
-  logoTaps++; clearTimeout(logoTimer); logoTimer = setTimeout(() => logoTaps = 0, 1500);
-  if (logoTaps >= 5) { logoTaps = 0; localStorage.removeItem("jr_last_" + slug); localStorage.removeItem("jr_wins_" + slug); toast("Réinitialisé 🔄"); if ($("#s-welcome").classList.contains("active")) showWelcome(); }
-};
+// 需要在自己手机上重复测试时：打开 #admin → Stats → « Effacer les données de cet appareil »
 
 /* ---------- 2. 动作页 ---------- */
 function showActions() {
