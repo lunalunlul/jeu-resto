@@ -258,6 +258,8 @@ const CONFIG = {
   // 发给 Google Sheet 的 Apps Script Web App 地址（可选，留空则只存在本机）。
   // 部署说明见 #admin → Installation。
   sheetWebhook: "",
+  // 管理页 #admin（二维码 / 统计 / 安装说明）。false = 关闭，链接和页面都不可用；需要时改成 true
+  adminEnabled: false,
 
   restaurants: {
     saveurs: {
@@ -400,7 +402,7 @@ function route() {
   const q = new URLSearchParams(location.search).get("r");
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   if (h === "caisse") return showCaisse();
-  if (h === "admin") return showAdmin();
+  if (h === "admin" && CONFIG.adminEnabled) return showAdmin();
   slug = CONFIG.restaurants[h] ? h : (CONFIG.restaurants[q] ? q : slugs[0]);
   R = CONFIG.restaurants[slug];
   applyTheme();
@@ -416,7 +418,9 @@ function applyTheme() {
   document.documentElement.style.setProperty("--accent", accent);
   document.documentElement.style.setProperty("--accent-dark", shade(accent, -22));
   $("#hLogo").textContent = R.emoji; $("#hName").textContent = R.name; $("#hSub").textContent = R.sub || "";
-  $("#foot").innerHTML = `${R.name} · <a href="#${slug}">jeu</a> · <a href="#caisse">caisse</a> · <a href="#admin">admin</a>`;
+  $("#foot").innerHTML = R.name
+    + (R.redeem === "code" ? ` · <a href="#caisse">caisse</a>` : "")
+    + (CONFIG.adminEnabled ? ` · <a href="#admin">admin</a>` : "");
 }
 function shade(hex, pct) { const n = parseInt(hex.slice(1), 16); let r = (n >> 16) + pct, g = ((n >> 8) & 255) + pct, b = (n & 255) + pct; const c = v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0"); return "#" + c(r) + c(g) + c(b); }
 
