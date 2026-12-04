@@ -291,8 +291,8 @@ const CONFIG = {
       // 想做成「人人有奖」就删掉 X 那一行。
       prizes: [
         // validUntil：固定截止日（优先）；没有的话用 validityDays 从发码日起算
-        { id: "A", label: "Une boisson ou un mochi offert (au choix)",
-          labelHtml: "<b class='hl'>Une boisson</b> ou <b class='hl'>un mochi</b> offert <small>(au choix)</small>",
+        { id: "A", label: "Une boisson sans alcool ou un mochi offert (au choix)",
+          labelHtml: "<b class='hl'>Une boisson sans alcool</b> ou <b class='hl'>un mochi</b> offert <small>(au choix)</small>",
           emoji: "🥤🍡", weight: 8, validUntil: "2026-12-31" },
         // 中奖率 = 8 / (8 + 92) = 8%。想改概率只需改这两个数字
         { id: "X", label: "Pas de chance cette fois… merci d'avoir joué !", emoji: "🍀", weight: 92, win: false }
