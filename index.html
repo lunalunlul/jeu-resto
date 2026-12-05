@@ -293,9 +293,9 @@ const CONFIG = {
         // validUntil：固定截止日（优先）；没有的话用 validityDays 从发码日起算
         { id: "A", label: "Une boisson sans alcool ou un petit dessert offert (au choix)",
           labelHtml: "<b class='hl'>Une boisson sans alcool</b> ou <b class='hl'>un petit dessert</b> offert <small>(au choix)</small>",
-          emoji: "🥤🍮", weight: 8, validUntil: "2026-12-31" },
-        // 中奖率 = 8 / (8 + 92) = 8%。想改概率只需改这两个数字
-        { id: "X", label: "Pas de chance cette fois… merci d'avoir joué !", emoji: "🍀", weight: 92, win: false }
+          emoji: "🥤🍮", weight: 20, validUntil: "2026-12-31" },
+        // 中奖率 = 20 / (20 + 80) = 20%。想改概率只需改这两个数字
+        { id: "X", label: "Pas de chance cette fois… merci d'avoir joué !", emoji: "🍀", weight: 80, win: false }
       ],
       // 生日游戏：留空 [] 即关闭
       birthdayPrizes: [],
