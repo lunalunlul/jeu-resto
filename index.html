@@ -136,7 +136,7 @@
       <div class="badge" id="wBadge" style="display:none"></div>
       <div class="big" id="wEmoji">🎁</div>
       <h2 id="wTitle">Jouez & gagnez !</h2>
-      <p id="wText">Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau pour votre prochaine visite.</p>
+      <p id="wText">Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau à récupérer tout de suite.</p>
       <div class="gift-label">À gagner</div>
       <div class="prizes" id="wPrizes"></div>
     </div>
@@ -304,7 +304,7 @@ const CONFIG = {
         { name: "Noël", from: "12-01", to: "12-31", emoji: "🎄", accent: "#c62828",
           badge: "✨ Édition spéciale Noël",
           title: "Joyeux Noël !",
-          text: "Merci de votre visite et de votre confiance tout au long de l'année. Pour fêter Noël, nous vous avons préparé un petit jeu exclusif : participez et tentez de gagner un cadeau pour votre prochaine visite.",
+          text: "Merci de votre visite et de votre confiance tout au long de l'année. Pour fêter Noël, nous vous avons préparé un petit jeu exclusif : participez et tentez de gagner un cadeau, à récupérer immédiatement en caisse.",
           cta: "Je tente ma chance 🎁",
           snow: true },
         { name: "Nouvel An chinois", from: "02-10", to: "02-24", emoji: "🧧", accent: "#d32f2f", title: "Jeu du Nouvel An 🧧" },
@@ -443,7 +443,7 @@ function showWelcome() {
   $("#wEmoji").textContent = bday ? "🎂" : (S.emoji || "🎁");
   $("#wTitle").textContent = bday ? "Joyeux anniversaire !" : (S.title || "Jouez & gagnez !");
   $("#wText").textContent = bday ? "Un jeu spécial rien que pour vous aujourd'hui."
-    : (S.text || "Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau pour votre prochaine visite.");
+    : (S.text || "Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau à récupérer tout de suite.");
   $("#wBadge").style.display = S.badge ? "" : "none"; $("#wBadge").textContent = S.badge || "";
   $("#wCard").classList.toggle("festive", !!season);
   // 飘雪：随机 14 片，位置/速度/大小各不同
@@ -656,7 +656,7 @@ function showResult(revisit = false) {
       $("#rLiveWrap").style.display = ""; $("#bStaff").style.display = "";
       const tickClock = () => $("#rClock").textContent = new Date().toLocaleTimeString("fr-FR");
       tickClock(); clockTimer = setInterval(tickClock, 1000);
-      $("#rNote").innerHTML = `<div>Présentez <b>cette page</b> en caisse lors de votre prochaine visite.</div>
+      $("#rNote").innerHTML = `<div>Montrez <b>cette page</b> à l'équipe dès maintenant pour récupérer votre cadeau.</div>
         <div>Les captures d'écran ne sont pas acceptées : l'heure doit défiler.</div>
         <div>Un membre de l'équipe validera le lot sur votre téléphone.</div>`;
       setupHold(() => {
