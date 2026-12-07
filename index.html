@@ -152,7 +152,7 @@
       <div class="progress" style="margin-top:10px"><i id="aBar"></i></div>
     </div>
     <div id="aList" style="display:flex;flex-direction:column;gap:10px"></div>
-    <button class="btn" id="bPlay" disabled>Jouer 🎲</button>
+    <button class="btn" id="bPlay" disabled style="display:none">Jouer 🎲</button>
     <p class="note">Participation gratuite et sans obligation d'achat. Un avis reste toujours libre et sincère : il n'est jamais vérifié ni exigé pour jouer.</p>
   </section>
 
@@ -497,6 +497,8 @@ function updateProgress() {
 function markDone(a, el) {
   state.done.add(a.type); el.classList.add("done"); el.querySelector(".st").textContent = "✅";
   log(slug, "action", { type: a.type }); updateProgress();
+  // 动作数够了就直接进游戏，不再多一步「Jouer」
+  if (state.done.size >= R.actionsRequired) setTimeout(() => { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showGame(); }, 400);
 }
 function doAction(a, el) {
   if (state.done.has(a.type)) return;
