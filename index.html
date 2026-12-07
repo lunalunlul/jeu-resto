@@ -47,6 +47,9 @@
   .step1 p{margin:0 0 16px;color:var(--muted);font-weight:700;line-height:1.5}
   .step1 .btn{margin-top:10px}
   .step1 .btn.ghost:disabled{opacity:.5}
+  .back-hint{display:flex;gap:12px;align-items:flex-start;text-align:left;margin-top:16px;padding:12px 14px;border-radius:14px;background:#fff7f1;border:1.5px dashed #e8c9bd;font-size:13px;color:var(--muted);font-weight:700;line-height:1.45}
+  .back-hint .bh-ic{flex:none;width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .back-hint b{color:var(--text)}
   /* 飘雪 */
   .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
   .snow span{position:absolute;top:-20px;color:#cfd8e3;font-size:14px;animation:fall linear infinite;opacity:.9}
@@ -453,6 +456,13 @@ function isBirthdayWeek() {
 /* ---------- 1. 欢迎页 ---------- */
 function showWelcome() {
   state = { done: new Set() };
+  // 从 Google 回来、页面重新加载：恢复到「第 1 步」而不是首页
+  const st = store.get("jr_step_" + slug);
+  if (st && Date.now() - st.started < 30 * 60e3) {
+    const a = R.actions.find(x => x.type === st.type);
+    if (a && (R.links[a.type] || "").length > 8) { showSingleAction(a, st.started); return; }
+  }
+  localStorage.removeItem("jr_step_" + slug);
   const bday = isBirthdayWeek();
   const S = season || {};
   $("#wEmoji").textContent = bday ? "🎂" : (S.emoji || "🎁");
@@ -506,7 +516,7 @@ function showActions() {
   $("#s-actions").classList.add("active");
 }
 // 只有一个外链动作（比如 Google 评价）时：不用列表和弹窗，整页说明 + 大按钮
-function showSingleAction(a) {
+function showSingleAction(a, startedAt) {
   $("#s-actions").querySelector(".card").style.display = "none";
   const list = $("#aList");
   const delay = R.doneDelaySec || 0;
@@ -515,23 +525,32 @@ function showSingleAction(a) {
       <div class="ic">${a.icon}</div>
       <h2>${a.title}</h2>
       <p>${a.type === "google" ? "Positif ou négatif, votre avis compte autant. Ouvrez Google, écrivez ce que vous pensez vraiment, puis revenez ici pour gratter votre carte." : "Ouvrez le lien, abonnez-vous, puis revenez ici."}</p>
-      <a class="btn" id="sGo" href="${R.links[a.type]}" target="_blank" rel="noopener">${a.type === "google" ? "Ouvrir Google ↗" : "Ouvrir ↗"}</a>
+      <a class="btn" id="sGo" href="${R.links[a.type]}">${a.type === "google" ? "Ouvrir Google ↗" : "Ouvrir ↗"}</a>
       <button class="btn ghost" id="sDone" disabled>Puis gratter ma carte 🎟️</button>
-      <p class="note" id="sHint" style="margin-top:12px">Le bouton s'activera quelques instants après avoir ouvert Google.</p>
+      <div class="back-hint" id="sHint">
+        <div class="bh-ic">◀</div>
+        <div>Une fois votre avis publié, <b>revenez ici avec la flèche retour</b> de votre téléphone (ou « ◀ Safari » en haut à gauche sur iPhone). Cette page vous attend.</div>
+      </div>
     </div>`;
   const go = $("#sGo"), done = $("#sDone"); let timer = null;
-  go.onclick = () => {
-    if (timer) return;
-    const started = Date.now();
+  const startTimer = started => {
     const tick = () => {
       const left = Math.ceil(delay - (Date.now() - started) / 1000);
-      if (left <= 0) { done.disabled = false; done.textContent = "C'est fait, je gratte ma carte 🎟️"; $("#sHint").textContent = ""; timer = null; return; }
+      if (left <= 0) { done.disabled = false; done.textContent = "C'est fait, je gratte ma carte 🎟️"; timer = null; return; }
       done.textContent = `Puis gratter ma carte (${left}s)`; timer = setTimeout(tick, 1000);
     };
     tick();
     document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) { clearTimeout(timer); tick(); } });
   };
-  done.onclick = () => { if (done.disabled) return; state.done.add(a.type); log(slug, "action", { type: a.type }); document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showGame(); };
+  // 点「Ouvrir」：记下时间，在同一标签页跳转（返回键就能回来）
+  go.onclick = () => { const started = Date.now(); store.set("jr_step_" + slug, { type: a.type, started }); if (!timer) startTimer(started); };
+  if (startedAt) startTimer(startedAt);        // 从 Google 回来、页面重新加载时恢复进度
+  done.onclick = () => {
+    if (done.disabled) return;
+    localStorage.removeItem("jr_step_" + slug);
+    state.done.add(a.type); log(slug, "action", { type: a.type });
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showGame();
+  };
   $("#s-actions").classList.add("active");
 }
 function updateProgress() {
