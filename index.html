@@ -24,7 +24,7 @@
   @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
   .hero{text-align:center;padding:26px 18px;position:relative;overflow:hidden}
-  .hero .big{font-size:56px;line-height:1;margin-bottom:8px;position:relative}
+  .hero .big{font-size:44px;line-height:1;margin-bottom:6px;position:relative}
   .hero h2{font-size:28px;margin:0 0 8px;font-weight:900;position:relative}
   .hero p{margin:0;color:var(--muted);font-weight:700;line-height:1.5;position:relative}
   .hero.festive{background:linear-gradient(180deg,#fff 0%,#fff3ee 100%);box-shadow:0 10px 30px rgba(198,40,40,.14),inset 0 0 0 3px #fbe3dd}
@@ -33,6 +33,20 @@
   .gift-label{position:relative;margin-top:16px;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
   .hero .prizes{margin-top:8px;position:relative}
   .hero .chip{padding:10px 16px;font-size:15px;border:2px solid #fbe3dd}
+  .steps{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;font-size:13px;font-weight:800;color:var(--muted);flex-wrap:wrap}
+  .steps i{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-style:normal;font-size:12px;align-items:center;justify-content:center;margin-right:5px}
+  .steps .arr{color:#cbbfb7;font-size:18px}
+  #bStart{animation:breathe 1.6s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+  #bStart:disabled{animation:none}
+  /* 单动作页 */
+  .step1{text-align:center;padding:24px 18px}
+  .step1 .n{display:inline-block;background:var(--accent);color:#fff;font-weight:900;font-size:12px;letter-spacing:1px;padding:5px 12px;border-radius:999px;margin-bottom:12px}
+  .step1 .ic{font-size:48px;line-height:1;margin-bottom:8px}
+  .step1 h2{margin:0 0 8px;font-size:24px}
+  .step1 p{margin:0 0 16px;color:var(--muted);font-weight:700;line-height:1.5}
+  .step1 .btn{margin-top:10px}
+  .step1 .btn.ghost:disabled{opacity:.5}
   /* 飘雪 */
   .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
   .snow span{position:absolute;top:-20px;color:#cfd8e3;font-size:14px;animation:fall linear infinite;opacity:.9}
@@ -139,6 +153,7 @@
       <p id="wText">Merci de votre visite ! Participez à notre petit jeu et tentez de gagner un cadeau à récupérer tout de suite.</p>
       <div class="gift-label">À gagner</div>
       <div class="prizes" id="wPrizes"></div>
+      <div class="steps"><span><i>1</i>Avis Google</span><span class="arr">›</span><span><i>2</i>Grattez</span><span class="arr">›</span><span><i>3</i>Cadeau</span></div>
     </div>
     <button class="btn" id="bStart">C'est parti 🎉</button>
     <button class="btn ghost" id="bReplay" style="display:none">Rejouer 🎲</button>
@@ -304,7 +319,7 @@ const CONFIG = {
         { name: "Noël", from: "12-01", to: "12-31", emoji: "🎄", accent: "#c62828",
           badge: "✨ Édition spéciale Noël",
           title: "Joyeux Noël !",
-          text: "Merci de votre visite et de votre confiance tout au long de l'année. Pour fêter Noël, nous vous avons préparé un petit jeu exclusif : participez et tentez de gagner un cadeau, à récupérer immédiatement en caisse.",
+          text: "Merci de votre visite ! Pour Noël, un petit jeu rien que pour vous : tentez de gagner un cadeau, à récupérer tout de suite.",
           cta: "Je tente ma chance 🎁",
           snow: true },
         { name: "Nouvel An chinois", from: "02-10", to: "02-24", emoji: "🧧", accent: "#d32f2f", title: "Jeu du Nouvel An 🧧" },
@@ -480,6 +495,7 @@ function showActions() {
   const list = $("#aList"); list.innerHTML = "";
   const acts = R.actions.filter(a => a.type === "signup" || a.type === "referral" || (R.links[a.type] || "").length > 8);
   $("#aTitle").textContent = acts.length === 1 ? "Une étape pour débloquer le jeu" : `Choisissez ${R.actionsRequired} action${R.actionsRequired > 1 ? "s" : ""} pour débloquer le jeu`;
+  if (acts.length === 1 && acts[0].type !== "signup" && acts[0].type !== "referral") { showSingleAction(acts[0]); return; }
   acts.forEach((a, i) => {
     const el = document.createElement("div"); el.className = "action"; el.dataset.i = i;
     el.innerHTML = `<div class="ic">${a.icon}</div><div class="t"><b>${a.title}</b><span>${a.sub || ""}</span></div><div class="st">›</div>`;
@@ -487,6 +503,35 @@ function showActions() {
     list.appendChild(el);
   });
   updateProgress();
+  $("#s-actions").classList.add("active");
+}
+// 只有一个外链动作（比如 Google 评价）时：不用列表和弹窗，整页说明 + 大按钮
+function showSingleAction(a) {
+  $("#s-actions").querySelector(".card").style.display = "none";
+  const list = $("#aList");
+  const delay = R.doneDelaySec || 0;
+  list.innerHTML = `<div class="card step1">
+      <div class="n">ÉTAPE 1 SUR 2</div>
+      <div class="ic">${a.icon}</div>
+      <h2>${a.title}</h2>
+      <p>${a.type === "google" ? "Positif ou négatif, votre avis compte autant. Ouvrez Google, écrivez ce que vous pensez vraiment, puis revenez ici pour gratter votre carte." : "Ouvrez le lien, abonnez-vous, puis revenez ici."}</p>
+      <a class="btn" id="sGo" href="${R.links[a.type]}" target="_blank" rel="noopener">${a.type === "google" ? "Ouvrir Google ↗" : "Ouvrir ↗"}</a>
+      <button class="btn ghost" id="sDone" disabled>Puis gratter ma carte 🎟️</button>
+      <p class="note" id="sHint" style="margin-top:12px">Le bouton s'activera quelques instants après avoir ouvert Google.</p>
+    </div>`;
+  const go = $("#sGo"), done = $("#sDone"); let timer = null;
+  go.onclick = () => {
+    if (timer) return;
+    const started = Date.now();
+    const tick = () => {
+      const left = Math.ceil(delay - (Date.now() - started) / 1000);
+      if (left <= 0) { done.disabled = false; done.textContent = "C'est fait, je gratte ma carte 🎟️"; $("#sHint").textContent = ""; timer = null; return; }
+      done.textContent = `Puis gratter ma carte (${left}s)`; timer = setTimeout(tick, 1000);
+    };
+    tick();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) { clearTimeout(timer); tick(); } });
+  };
+  done.onclick = () => { if (done.disabled) return; state.done.add(a.type); log(slug, "action", { type: a.type }); document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); showGame(); };
   $("#s-actions").classList.add("active");
 }
 function updateProgress() {
