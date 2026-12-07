@@ -525,11 +525,11 @@ function showSingleAction(a, startedAt) {
       <div class="ic">${a.icon}</div>
       <h2>${a.title}</h2>
       <p>${a.type === "google" ? "Positif ou négatif, votre avis compte autant. Ouvrez Google, écrivez ce que vous pensez vraiment, puis revenez ici pour gratter votre carte." : "Ouvrez le lien, abonnez-vous, puis revenez ici."}</p>
-      <a class="btn" id="sGo" href="${R.links[a.type]}">${a.type === "google" ? "Ouvrir Google ↗" : "Ouvrir ↗"}</a>
+      <a class="btn" id="sGo" href="${R.links[a.type]}" target="_blank" rel="noopener">${a.type === "google" ? "Ouvrir Google ↗" : "Ouvrir ↗"}</a>
       <button class="btn ghost" id="sDone" disabled>Puis gratter ma carte 🎟️</button>
       <div class="back-hint" id="sHint">
         <div class="bh-ic">◀</div>
-        <div>Une fois votre avis publié, <b>revenez ici avec la flèche retour</b> de votre téléphone (ou « ◀ Safari » en haut à gauche sur iPhone). Cette page vous attend.</div>
+        <div>Google s'ouvre dans une nouvelle page. Une fois votre avis publié, <b>revenez sur cette page</b> : la flèche retour de votre téléphone vous y ramène, ou retrouvez-la dans vos onglets. Elle vous attend.</div>
       </div>
     </div>`;
   const go = $("#sGo"), done = $("#sDone"); let timer = null;
